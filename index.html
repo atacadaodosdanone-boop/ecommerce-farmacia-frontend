@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini-Loja Farmácia - Checkout WhatsApp + Supabase</title>
+    <style>
+        /* Variáveis CSS */
+        :root {
+            --cor-primaria: #00a878; /* Verde WhatsApp */
+            --cor-secundaria: #f0f0f0;
+            --cor-fundo: #ffffff;
+            --cor-texto: #333;
+            --sombra-card: 0 4px 8px rgba(0, 0, 0, 0.05);
+            --borda-arredondada: 12px;
+        }
+
+        /* Estilos Globais */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: var(--cor-secundaria);
+            color: var(--cor-texto);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        /* Seção de Produtos */
+        .produtos-section {
+            flex: 2;
+            background-color: var(--cor-fundo);
+            padding: 20px;
+            border-radius: var(--borda-arredondada);
+            box-shadow: var(--sombra-card);
+        }
+
+        .produtos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .produto-card {
+            background-color: #fff;
+            border: 1px solid #eee;
+            border-radius: var(--borda-arredondada);
+            padding: 15px;
+            text-align: center;
+            box-shadow: var(--sombra-card);
+            transition: transform 0.2s;
+        }
+
+        .produto-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .produto-card img {
+            width: 84px;
+            height: 84px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .produto-card h3 {
+            font-size: 1.1em;
+            margin: 5px 0;
+            height: 40px; /* Altura fixa para evitar desalinhamento */
+            overflow: hidden;
+        }
+
+        .produto-card p.preco {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: var(--cor-primaria);
+            margin: 5px 0 15px 0;
+        }
+
+        .produto-card button {
+            background-color: var(--cor-primaria);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        .produto-card button:hover {
+            background-color: #008f66;
+        }
+
+        .produto-card .estoque {
+            font-size: 0.8em;
+            color: #888;
+            margin-top: 5px;
+        }
+
+        /* Seção do Carrinho */
+        .carrinho-section {
+            flex: 1;
+            background-color: var(--cor-fundo);
+            padding: 20px;
+            border-radius: var(--borda-arredondada);
+            box-shadow: var(--sombra-card);
+            position: sticky;
+            top: 20px;
+            height: fit-content;
+        }
+
+        .carrinho-section h2 {
+            border-bottom: 2px solid var(--cor-primaria);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        #carrinho-lista {
+            list-style: none;
+            padding: 0;
+            margin-bottom: 20px;
+        }
+
+        #carrinho-lista li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px dashed #eee;
+        }
+
+        #carrinho-lista li:last-child {
+            border-bottom: none;
+        }
+
+        .item-info {
+            flex-grow: 1;
+        }
+
+        .item-info span {
+            display: block;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .item-quantidade {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-right: 10px;
+        }
+
+        .item-quantidade button {
+            background: #eee;
+            border: 1px solid #ccc;
+            border-radius: 50%;
+            width: 25px;
+            height: 25px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .item-quantidade button:hover {
+            background: #ddd;
+        }
+
+        /* Totais e Cupom */
+        .totais-container {
+            padding-top: 10px;
+            border-top: 1px solid #ccc;
+        }
+
+        .total-linha {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .total-linha.final {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: var(--cor-primaria);
+            margin-top: 15px;
+            padding-top: 10px;
+            border-top: 2px solid var(--cor-primaria);
+        }
+
+        .cupom-aplicar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .cupom-aplicar input {
+            flex-grow: 1;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+        }
+
+        .cupom-aplicar button {
+            background-color: #333;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .cupom-aplicar button:hover {
+            background-color: #555;
+        }
+
+        #cupom-status {
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            height: 20px;
+        }
+
+        /* Formulário de Finalização */
+        .checkout-form {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .checkout-form h3 {
+            margin-top: 0;
+            color: var(--cor-primaria);
+        }
+
+        .checkout-form input, .checkout-form select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-sizing: border-box;
+        }
+
+        .checkout-form button {
+            width: 100%;
+            background-color: var(--cor-primaria);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+
+        .checkout-form button:hover {
+            background-color: #008f66;
+        }
+
+        .erro-mensagem {
+            color: red;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        /* Responsividade */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+            .carrinho-section {
+                position: static;
+                margin-top: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- Seção de Produtos -->
+        <div class="produtos-section">
+            <h1>Nossos Produtos</h1>
+            <div class="produtos-grid" id="produtos-grid">
+                <!-- Cards de produtos serão injetados aqui pelo JavaScript -->
+            </div>
+        </div>
+
+        <!-- Seção do Carrinho e Checkout -->
+        <div class="carrinho-section">
+            <h2>Seu Carrinho</h2>
+            <ul id="carrinho-lista">
+                <!-- Itens do carrinho serão injetados aqui -->
+            </ul>
+
+            <div class="totais-container">
+                <div class="total-linha">
+                    <span>Subtotal:</span>
+                    <span id="subtotal">R$ 0,00</span>
+                </div>
+
+                <div class="cupom-aplicar">
+                    <input type="text" id="cupom-input" placeholder="Código do Cupom">
+                    <button onclick="aplicarCupom()">Aplicar</button>
+                </div>
+                <div id="cupom-status"></div>
+
+                <div class="total-linha desconto-linha">
+                    <span>Desconto:</span>
+                    <span id="desconto">R$ 0,00</span>
+                </div>
+
+                <div class="total-linha final">
+                    <span>Total Final:</span>
+                    <span id="total-final">R$ 0,00</span>
+                </div>
+            </div>
+
+            <div class="checkout-form">
+                <h3>Finalizar Pedido</h3>
+                <div id="erro-checkout" class="erro-mensagem" style="display: none;"></div>
+
+                <input type="text" id="cliente-nome" placeholder="Seu Nome Completo" required>
+                <input type="text" id="cliente-endereco" placeholder="Endereço de Entrega (Rua, Número, Bairro)" required>
+                <select id="forma-pagamento" required>
+                    <option value="" disabled selected>Selecione a Forma de Pagamento</option>
+                    <option value="pix">PIX</option>
+                    <option value="cartao">Cartão de Crédito/Débito</option>
+                    <option value="dinheiro">Dinheiro (Troco para...)</option>
+                </select>
+
+                <button onclick="finalizarPedido()">Finalizar Pedido via WhatsApp</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =================================================================================
+        // 1. CONFIGURAÇÕES E MOCK DE DADOS
+        // =================================================================================
+
+        // ---------------------------------------------------------------------------------
+        // CONFIGURAÇÃO SUPABASE (MUDAR AQUI)
+        // ---------------------------------------------------------------------------------
+        // COMENTÁRIO: Substitua estas variáveis com suas credenciais reais do Supabase.
+        // O código está pronto para enviar o pedido para a tabela 'pedidos'.
+        const SUPABASE_URL = 'https://[SEU_ID].supabase.co'; // Ex: 'https://abcdefg12345.supabase.co'
+        const SUPABASE_ANON_KEY = 'SEU_ANON_KEY'; // Ex: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+        const SUPABASE_TABLE = 'pedidos';
+
+        // COMENTÁRIO: Para a integração funcionar, você deve criar a tabela 'pedidos' no Supabase.
+        /*
+        SQL para criar a tabela 'pedidos':
+        CREATE TABLE pedidos (
+          id SERIAL PRIMARY KEY,
+          cliente JSONB NOT NULL,
+          endereco TEXT NOT NULL,
+          forma_pagamento TEXT NOT NULL,
+          itens JSONB NOT NULL,
+          subtotal NUMERIC(10, 2) NOT NULL,
+          desconto NUMERIC(10, 2) NOT NULL,
+          total NUMERIC(10, 2) NOT NULL,
+          cupom_aplicado TEXT,
+          indicador_id TEXT,
+          criado_em TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+
+        COMENTÁRIO: Sobre RLS (Row Level Security):
+        Por padrão, o RLS está ativado no Supabase. Para permitir que este código (que usa a chave ANON)
+        insira dados na tabela 'pedidos', você DEVE criar uma política de INSERÇÃO que permita o acesso
+        público (por exemplo, 'USING (true)').
+        */
+
+        // ---------------------------------------------------------------------------------
+        // CONFIGURAÇÃO WHATSAPP (MUDAR AQUI)
+        // ---------------------------------------------------------------------------------
+        const WHATSAPP_NUMBER = '5511999999999'; // Ex: '5511987654321' (Código do país + DDD + Número)
+
+        // ---------------------------------------------------------------------------------
+        // MOCK DE PRODUTOS (Pode ser substituído por uma chamada GET ao Supabase)
+        // ---------------------------------------------------------------------------------
+        const produtos = [
+            { id: 1, nome: "Vitamina C Efervescente", preco: 25.50, imagem: "https://via.placeholder.com/84/00a878/ffffff?text=VC", estoque: 15 },
+            { id: 2, nome: "Analgésico Forte 500mg", preco: 12.90, imagem: "https://via.placeholder.com/84/00a878/ffffff?text=AF", estoque: 50 },
+            { id: 3, nome: "Protetor Solar FPS 60", preco: 59.90, imagem: "https://via.placeholder.com/84/00a878/ffffff?text=PS", estoque: 5 },
+            { id: 4, nome: "Curativo Adesivo (Cx c/ 10)", preco: 8.00, imagem: "https://via.placeholder.com/84/00a878/ffffff?text=CA", estoque: 100 },
+            { id: 5, nome: "Termômetro Digital", preco: 35.00, imagem: "https://via.placeholder.com/84/00a878/ffffff?text=TD", estoque: 20 },
+        ];
+
+        // ---------------------------------------------------------------------------------
+        // MOCK DE CUPONS (Pode ser substituído por uma chamada GET ao Supabase)
+        // ---------------------------------------------------------------------------------
+        const cupons = [
+            { codigo: "PRIMEIRACOMPRA", desconto: 10.00, dono: null, ativo: true },
+            { codigo: "AMIGO10", desconto: 15.00, dono: "joao.silva", ativo: true },
+            { codigo: "MANUS20", desconto: 20.00, dono: "manus.ai", ativo: true },
+            { codigo: "EXPIRADO", desconto: 5.00, dono: null, ativo: false },
+        ];
+
+        // =================================================================================
+        // 2. ESTADO DO CARRINHO E VARIÁVEIS GLOBAIS
+        // =================================================================================
+
+        let carrinho = [];
+        let cupomAplicado = null;
+
+        // =================================================================================
+        // 3. FUNÇÕES DE RENDERIZAÇÃO
+        // =================================================================================
+
+        // Função para formatar valor para Real Brasileiro
+        const formatarMoeda = (valor) => {
+            return valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        };
+
+        // Renderiza a lista de produtos na tela
+        function renderizarProdutos() {
+            const grid = document.getElementById('produtos-grid');
+            grid.innerHTML = produtos.map(produto => `
+                <div class="produto-card">
+                    <img src="${produto.imagem}" alt="${produto.nome}">
+                    <h3>${produto.nome}</h3>
+                    <p class="preco">${formatarMoeda(produto.preco)}</p>
+                    <p class="estoque">Estoque: ${produto.estoque}</p>
+                    <button onclick="adicionarAoCarrinho(${produto.id})">Adicionar ao Carrinho</button>
+                </div>
+            `).join('');
+        }
+
+        // Renderiza a lista de itens no carrinho
+        function renderizarCarrinho() {
+            const lista = document.getElementById('carrinho-lista');
+            lista.innerHTML = '';
+
+            if (carrinho.length === 0) {
+                lista.innerHTML = '<li>Seu carrinho está vazio.</li>';
+                return;
+            }
+
+            carrinho.forEach(item => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <div class="item-info">
+                        <strong>${item.nome}</strong>
+                        <span>${formatarMoeda(item.preco)} x ${item.quantidade}</span>
+                    </div>
+                    <div class="item-quantidade">
+                        <button onclick="mudarQuantidade(${item.id}, -1)">-</button>
+                        <span>${item.quantidade}</span>
+                        <button onclick="mudarQuantidade(${item.id}, 1)">+</button>
+                    </div>
+                `;
+                lista.appendChild(li);
+            });
+        }
+
+        // Atualiza os valores de subtotal, desconto e total final
+        function atualizarTotais() {
+            const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
+            let desconto = 0;
+
+            if (cupomAplicado) {
+                desconto = cupomAplicado.desconto;
+            }
+
+            const totalFinal = Math.max(0, subtotal - desconto);
+
+            document.getElementById('subtotal').textContent = formatarMoeda(subtotal);
+            document.getElementById('desconto').textContent = formatarMoeda(desconto);
+            document.getElementById('total-final').textContent = formatarMoeda(totalFinal);
+        }
+
+        // =================================================================================
+        // 4. FUNÇÕES DE LÓGICA DO CARRINHO
+        // =================================================================================
+
+        // Adiciona um produto ao carrinho
+        function adicionarAoCarrinho(produtoId) {
+            const produto = produtos.find(p => p.id === produtoId);
+            if (!produto) return;
+
+            const itemExistente = carrinho.find(item => item.id === produtoId);
+
+            if (itemExistente) {
+                itemExistente.quantidade++;
+            } else {
+                carrinho.push({ ...produto, quantidade: 1 });
+            }
+
+            renderizarCarrinho();
+            atualizarTotais();
+        }
+
+        // Altera a quantidade de um item no carrinho
+        function mudarQuantidade(produtoId, delta) {
+            const itemIndex = carrinho.findIndex(item => item.id === produtoId);
+
+            if (itemIndex !== -1) {
+                carrinho[itemIndex].quantidade += delta;
+
+                if (carrinho[itemIndex].quantidade <= 0) {
+                    // Remove o item se a quantidade for zero ou menos
+                    carrinho.splice(itemIndex, 1);
+                }
+            }
+
+            renderizarCarrinho();
+            atualizarTotais();
+        }
+
+        // =================================================================================
+        // 5. FUNÇÕES DE LÓGICA DO CUPOM
+        // =================================================================================
+
+        // Aplica o cupom de desconto
+        function aplicarCupom() {
+            const input = document.getElementById('cupom-input').value.toUpperCase().trim();
+            const statusDiv = document.getElementById('cupom-status');
+            statusDiv.style.color = 'red';
+            cupomAplicado = null;
+
+            if (input === "") {
+                statusDiv.textContent = "Nenhum cupom aplicado.";
+                atualizarTotais();
+                return;
+            }
+
+            const cupom = cupons.find(c => c.codigo === input);
+
+            if (!cupom) {
+                statusDiv.textContent = "Cupom inválido.";
+            } else if (!cupom.ativo) {
+                statusDiv.textContent = "Cupom expirado ou inativo.";
+            } else {
+                cupomAplicado = cupom;
+                statusDiv.textContent = `Cupom "${cupom.codigo}" aplicado! Desconto de ${formatarMoeda(cupom.desconto)}.`;
+                statusDiv.style.color = var(--cor-primaria);
+            }
+
+            atualizarTotais();
+        }
+
+        // =================================================================================
+        // 6. FUNÇÕES DE FINALIZAÇÃO DE PEDIDO (WHATSAPP + SUPABASE)
+        // =================================================================================
+
+        // Função principal para finalizar o pedido
+        async function finalizarPedido() {
+            const nome = document.getElementById('cliente-nome').value.trim();
+            const endereco = document.getElementById('cliente-endereco').value.trim();
+            const formaPagamento = document.getElementById('forma-pagamento').value;
+            const erroDiv = document.getElementById('erro-checkout');
+            erroDiv.style.display = 'none';
+
+            // 1. Validação
+            if (carrinho.length === 0) {
+                erroDiv.textContent = "O carrinho está vazio. Adicione produtos para finalizar.";
+                erroDiv.style.display = 'block';
+                return;
+            }
+            if (!nome || !endereco || !formaPagamento) {
+                erroDiv.textContent = "Por favor, preencha todos os campos (Nome, Endereço e Forma de Pagamento).";
+                erroDiv.style.display = 'block';
+                return;
+            }
+
+            // 2. Montar o Objeto do Pedido
+            const subtotal = carrinho.reduce((acc, item) => acc + (item.preco * item.quantidade), 0);
+            const desconto = cupomAplicado ? cupomAplicado.desconto : 0;
+            const totalFinal = Math.max(0, subtotal - desconto);
+
+            const pedido = {
+                cliente: { nome: nome },
+                endereco: endereco,
+                forma_pagamento: formaPagamento,
+                itens: carrinho.map(item => ({
+                    nome: item.nome,
+                    quantidade: item.quantidade,
+                    preco_unitario: item.preco,
+                    subtotal_item: item.preco * item.quantidade
+                })),
+                subtotal: subtotal,
+                desconto: desconto,
+                total: totalFinal,
+                cupom_aplicado: cupomAplicado ? cupomAplicado.codigo : null,
+                indicador_id: cupomAplicado && cupomAplicado.dono ? cupomAplicado.dono : null, // 6. Programa de Indicação
+            };
+
+            // 3. Enviar para o Supabase (REST POST)
+            const sucessoSupabase = await enviarParaSupabase(pedido);
+
+            if (!sucessoSupabase) {
+                // Se falhar, ainda tentamos abrir o WhatsApp, mas avisamos o cliente
+                console.error("Falha ao enviar pedido para o Supabase. Prosseguindo com o WhatsApp.");
+                alert("Atenção: Não foi possível registrar o pedido no sistema (Supabase). O pedido será enviado apenas pelo WhatsApp.");
+            }
+
+            // 4. Abrir o WhatsApp
+            abrirWhatsApp(pedido);
+        }
+
+        // Envia o objeto do pedido para o Supabase
+        async function enviarParaSupabase(pedido) {
+            // COMENTÁRIO: Verifica se as chaves do Supabase foram configuradas
+            if (SUPABASE_URL.includes('[SEU_ID]') || SUPABASE_ANON_KEY.includes('SEU_ANON_KEY')) {
+                console.warn("Configurações do Supabase não preenchidas. O envio será ignorado.");
+                return false;
+            }
+
+            const url = `${SUPABASE_URL}/rest/v1/${SUPABASE_TABLE}`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'apikey': SUPABASE_ANON_KEY,
+                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+                        'Prefer': 'return=minimal' // Retorna apenas o status, mais rápido
+                    },
+                    body: JSON.stringify(pedido)
+                });
+
+                if (response.ok) {
+                    console.log("Pedido enviado com sucesso para o Supabase!");
+                    return true;
+                } else {
+                    const errorText = await response.text();
+                    console.error(`Erro ao enviar para Supabase (${response.status}): ${errorText}`);
+                    return false;
+                }
+            } catch (error) {
+                console.error("Erro de rede ao tentar conectar ao Supabase:", error);
+                return false;
+            }
+        }
+
+        // Abre o WhatsApp com a mensagem pré-formatada
+        function abrirWhatsApp(pedido) {
+            let mensagem = `*NOVO PEDIDO - MINI-LOJA FARMÁCIA*\n\n`;
+            mensagem += `*Cliente:* ${pedido.cliente.nome}\n`;
+            mensagem += `*Endereço:* ${pedido.endereco}\n`;
+            mensagem += `*Forma de Pagamento:* ${pedido.forma_pagamento.toUpperCase()}\n\n`;
+
+            mensagem += `*ITENS DO PEDIDO:*\n`;
+            pedido.itens.forEach(item => {
+                mensagem += `  - ${item.quantidade}x ${item.nome} (${formatarMoeda(item.preco_unitario)} cada)\n`;
+            });
+
+            mensagem += `\n*RESUMO DE VALORES:*\n`;
+            mensagem += `Subtotal: ${formatarMoeda(pedido.subtotal)}\n`;
+            mensagem += `Desconto: ${formatarMoeda(pedido.desconto)}\n`;
+            mensagem += `*TOTAL FINAL: ${formatarMoeda(pedido.total)}*\n\n`;
+
+            if (pedido.cupom_aplicado) {
+                mensagem += `*Cupom Aplicado:* ${pedido.cupom_aplicado}\n`;
+                if (pedido.indicador_id) {
+                    mensagem += `(Indicação de: ${pedido.indicador_id})\n`;
+                }
+            }
+
+            mensagem += `\nPor favor, confirme a disponibilidade e o prazo de entrega.`;
+
+            const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(mensagem)}`;
+            window.open(url, '_blank');
+        }
+
+        // =================================================================================
+        // 7. INICIALIZAÇÃO
+        // =================================================================================
+
+        // Função que é executada ao carregar a página
+        function inicializar() {
+            renderizarProdutos();
+            renderizarCarrinho();
+            atualizarTotais();
+        }
+
+        // Inicia a aplicação
+        window.onload = inicializar;
+
+    </script>
+</body>
+</html>
